@@ -59,29 +59,39 @@ let rec stable_alias ~scope_at ~global seen (value : Semantic_model.value) =
 let captured ~scope_at ~scope ~global callback =
   let references = ref [] in
   let consumed = ref [] in
-  let callbacks =
-    {
-      Semantic_walk.nothing with
-      expression =
-        (fun inner expression ->
-          if not (List.exists (fun child -> child == expression) !consumed) then
-            match access expression with
-            | Some (identifier, name, fields, children) -> (
-                consumed := children @ !consumed;
-                match Semantic_model.resolve inner identifier.txt with
-                | Some value
-                  when not (stable_alias ~scope_at ~global Names.empty value)
-                  -> (
-                    match Semantic_model.resolve scope identifier.txt with
-                    | Some outer when outer.identity = value.identity ->
-                        references :=
-                          (name, access_key value.identity fields)
-                          :: !references
-                    | _ -> ())
-                | _ -> ())
-            | _ -> ());
-    }
+  let capture inner identifier name fields =
+    match Semantic_model.resolve inner identifier with
+    | Some value when not (stable_alias ~scope_at ~global Names.empty value)
+      -> (
+        match Semantic_model.resolve scope identifier with
+        | Some outer when outer.identity = value.identity ->
+            references :=
+              (name, access_key value.identity fields) :: !references
+        | _ -> ())
+    | _ -> ()
   in
+  (* Shorthand props have no expression for the semantic walk to visit. *)
+  let capture_prop inner (prop : Jsx_model.property) =
+    match prop.value with
+    | None -> capture inner (Longident.Lident prop.name) prop.name []
+    | Some _ -> ()
+  in
+  let expression inner expression =
+    match expression.Parsetree.pexp_desc with
+    | Pexp_jsx_element _ ->
+        Option.iter
+          (fun element ->
+            List.iter (capture_prop inner) element.Jsx_model.props)
+          (Jsx_model.of_expression expression)
+    | _ when List.exists (fun child -> child == expression) !consumed -> ()
+    | _ -> (
+        match access expression with
+        | Some (identifier, name, fields, children) ->
+            consumed := children @ !consumed;
+            capture inner identifier.txt name fields
+        | None -> ())
+  in
+  let callbacks = { Semantic_walk.nothing with expression } in
   Semantic_walk.iter callbacks scope
     (Parser.Implementation [ Ast_helper.Str.eval callback ]);
   List.sort_uniq compare !references

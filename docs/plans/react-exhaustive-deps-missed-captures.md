@@ -2,9 +2,9 @@
 
 Created: 2026-12-20
 Last updated: 2026-12-20
-Status: In progress (#65 only; #64 deferred)
+Status: Partially implemented (#65 implemented; #64 deferred)
 Issues: [#65 JSX prop shorthand](https://github.com/jderochervlk/rescript-lint/issues/65), [#64 unresolved open](https://github.com/jderochervlk/rescript-lint/issues/64)
-Feature documentation: pending; see the [existing stability contract](../features/stable-module-function-aliases.md)
+Feature documentation: [React hook dependency captures](../features/react-exhaustive-deps-missed-captures.md)
 
 ## Problem and intended outcome
 
@@ -13,7 +13,7 @@ negatives in `react/exhaustive-deps` on `0.1.0-alpha.22`. Each example should
 produce one finding at the hook call naming the omitted parameter. Supplying
 that dependency should clear the finding.
 
-| Issue | Missed today | Control that reports today |
+| Issue | Missed before the fix | Control that reported before the fix |
 | --- | --- | --- |
 | #65 | `React.useMemo0(() => <Preview caption />)` | Writing `caption={caption}` reports `caption`. |
 | #64 | `React.useMemo1(() => renderItem(), [])` after `open ReactNative` | Removing the open or opening a known empty module reports `renderItem`. |
@@ -59,10 +59,11 @@ same recognition policy to stable setters and refs to avoid new false positives.
 
 ## Implementation steps
 
-- [ ] Recheck both issue snippets on current `main`. Add failing regressions
-  in `test/rules/correctness/react_exhaustive_deps_test.ml`. Assert the missing
-  names and hook locations, not just finding counts.
-- [ ] Implement #65 in `lib/rules/correctness/react_exhaustive_deps.ml`.
+- [x] Recheck #65 on current `main` (`9e790f45`). The original CLI example
+  exited 0 and the explicit prop reported `caption` at 7:26 (exit 1).
+- [ ] Recheck #64 before implementing it and add its regression to
+  `test/rules/correctness/react_exhaustive_deps_test.ml`.
+- [x] Implement #65 in `lib/rules/correctness/react_exhaustive_deps.ml`.
   Compare shorthand and explicit props on self-closing and paired tags.
   Cover repeated reads (one name), `useMemo1` with `[caption]`, callback-local
   shadowing, and a prop whose explicit value has a different name.
@@ -72,8 +73,9 @@ same recognition policy to stable setters and refs to avoid new false positives.
 - [ ] Test #64 with `ReactNative`, an arbitrary missing module, a known empty
   module, no open, and `[renderItem]`. Check local and opened React shadows,
   aliases, stable setters/refs, and a combined shorthand-after-open example.
-- [ ] Update `docs/rules/react/exhaustive-deps.md` on current `main` and
-  [feature documentation](../features/README.md) with each delivered change.
+- [x] Update the [rule reference](../rules/react/exhaustive-deps.md) and
+  feature documentation for #65.
+- [ ] Update both references when #64 is implemented.
   Preserve this planning record on completion. Link each issue to its fix
   and validation evidence; close only when its fix lands.
 
@@ -102,11 +104,14 @@ lint and the existing exhaustive-deps tests, but the full suite was blocked:
 (`mkfifo: Read-only file system`). Retrying with `TMPDIR="$DELTA_SCRATCH_DIR"`
 did not clear the failure. No fixtures were changed.
 
-**Implementation checks still to run:** Repeat the CLI command for both
-originals (exit 1, one correct finding each) and covered variants (exit 0).
-Run `opam exec -- dune exec test/react_exhaustive_deps_test.exe` after each
-change, then `make check` and `make coverage` with the pinned coverage tools.
-Record results separately from the planning baseline.
+**#65 (2026-12-20):** The new regression failed before the fix. The original
+and explicit examples now report the same diagnostic and the covered example
+is clean. See [validation results](../features/react-exhaustive-deps-missed-captures.md#validation).
+
+**#64 still to run:** Repeat the CLI command for the original (exit 1, one
+correct finding) and covered variant (exit 0). Run
+`opam exec -- dune exec test/react_exhaustive_deps_test.exe`, `make check`
+and `make coverage` with the pinned coverage tools.
 
 ## Open questions and remaining work
 

@@ -32,6 +32,33 @@ let make = (~userId, ~loadUser) => {
 }
 ```
 
+### Incorrect: JSX prop shorthand
+
+`<Preview caption />` reads `caption` just like `<Preview caption={caption} />`.
+Without a dependency, the memoized element keeps the initial caption.
+
+```rescript
+module Preview = {
+  @react.component
+  let make = (~caption) => React.string(caption)
+}
+
+@react.component
+let make = (~caption) => React.useMemo0(() => <Preview caption />)
+```
+
+### Correct: JSX prop shorthand
+
+```rescript
+module Preview = {
+  @react.component
+  let make = (~caption) => React.string(caption)
+}
+
+@react.component
+let make = (~caption) => React.useMemo1(() => <Preview caption />, [caption])
+```
+
 ## Configuration
 ```json
 {"jsxRuntime":"react-dom","rules":{"react/exhaustive-deps":true}}

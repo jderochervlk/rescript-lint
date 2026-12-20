@@ -23,6 +23,29 @@ let aliased_module_dag () =
   then Ok ()
   else Error "aliased module DAG lost stable function identity"
 
+let missing_caption jsx =
+  let open Rescript_linter in
+  let prefix =
+    "module Preview = {@react.component let make = (~caption) => \
+     React.string(caption)}\n\
+     @react.component let make = (~caption) => "
+  in
+  let text = prefix ^ "React.useMemo0(() => " ^ jsx ^ ")" in
+  let source = Source.{ filename = "react.res"; kind = Implementation; text } in
+  match Parser.parse source with
+  | Error error -> Error (Lint_error.render error)
+  | Ok tree -> (
+      match React_semantic_rules.check ~source tree with
+      | [ finding ]
+        when finding.rule = "react/exhaustive-deps"
+             && finding.message
+                = "Include captured reactive values in the dependency list: \
+                   caption."
+             && finding.range.start.byte_offset = String.length prefix
+             && finding.range.finish.byte_offset = String.length text ->
+          Ok ()
+      | _ -> Error ("Expected only caption at the hook call: " ^ jsx))
+
 let checks_react_semantic_rules_test_support =
   let open React_semantic_rules_test_support in
   [
@@ -224,6 +247,30 @@ let checks_react_semantic_rules_test_support =
          <div />}" );
     ( "annotation payload",
       deps 0 "@@example(React.useEffect1(() => {loadUser(id)\nNone}, []))" );
+    ("JSX shorthand", missing_caption "<Preview caption />");
+    ("explicit JSX value", missing_caption "<Preview caption={caption} />");
+    ("optional JSX shorthand", missing_caption "<Preview ?caption />");
+    ("paired JSX shorthand", missing_caption "<Preview caption></Preview>");
+    ( "repeated JSX capture",
+      missing_caption "<><Preview caption /><Preview caption={caption} /></>" );
+    ( "JSX shorthand covered by dependency",
+      deps 0
+        "@react.component let make = (~caption) => React.useMemo1(() => \
+         <Preview caption />, [caption])" );
+    ( "explicit JSX label is not a capture",
+      deps 0
+        "@react.component let make = (~caption, ~title) => React.useMemo1(() \
+         => <Preview caption={title} />, [title])" );
+    ( "module-level JSX shorthand is stable",
+      deps 0
+        "let caption = \"static\"\n\
+         @react.component let make = () => React.useMemo0(() => <Preview \
+         caption />)" );
+    ( "JSX shorthand local shadow",
+      deps 0
+        "@react.component let make = (~caption) => React.useMemo0(() => {let \
+         caption = \"local\"\n\
+         <Preview caption />})" );
   ]
 
 let () =
