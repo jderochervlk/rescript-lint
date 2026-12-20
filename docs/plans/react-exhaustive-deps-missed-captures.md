@@ -41,6 +41,21 @@ with an empty field path. Use the scope at the JSX element, not just the hook
 scope. Leave explicit values, children and spreads to normal expression
 traversal. Do not treat tag names or explicit prop labels as reads.
 
+### #65 review: Preserve named callback scopes (2026-12-20)
+
+[PR #67](https://github.com/jderochervlk/rescript-lint/pull/67) review found
+that a module-level callback could appear to capture a same-named component
+parameter. Resolve each callback alias and walk the callback body in its own
+lexical scope using the existing expression scope map. Keep the hook's scope
+for comparing binding identities and resolving dependencies. Apply this to
+both shorthand and explicit reads without changing hook recognition.
+
+- [ ] Reproduce the false positive, then cover module and render-local
+  shadowing, a rebound callback alias target, and missing/covered reactive
+  captures. Verify both JSX spellings with the CLI.
+- [ ] Update the rule and feature documentation. Run the focused rule tests,
+  `make check` and `make coverage` before updating the PR.
+
 ### #64: Recover qualified hooks without trusting arbitrary names
 
 `Semantic_model.open_path` returns an unknown scope for an unresolved module.
