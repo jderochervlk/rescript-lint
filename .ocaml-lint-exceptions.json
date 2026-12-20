@@ -262,8 +262,8 @@
       [86, "| _ when List.exists (fun child -> child == expression) !consumed -> ()"],
       [90, "consumed := children @ !consumed;"],
       [97, "List.sort_uniq compare !references"],
-      [157, "(fun _ value -> stable := Names.add value.Semantic_model.identity !stable)"],
-      [181, "!stable"]
+      [160, "(fun _ value -> stable := Names.add value.Semantic_model.identity !stable)"],
+      [184, "!stable"]
     ]
   },
   {

@@ -245,6 +245,35 @@ let checks_react_semantic_rules_test_support =
          None}\n\
          React.useEffect1(effect, [])\n\
          <div />}" );
+    ( "named callback captures module caption, not component prop",
+      deps 0
+        "let caption = \"fixed\"\n\
+         let render = () => <Preview caption />\n\
+         @react.component let make = (~caption) => React.useMemo0(render)" );
+    ( "explicit prop in named callback precedes local shadow",
+      deps 0
+        "let caption = \"fixed\"\n\
+         @react.component let make = (~title) => {\n\
+         let render = () => <Preview caption={caption} />\n\
+         let caption = title\n\
+         React.useMemo0(render)}" );
+    ( "callback alias keeps original reactive target after rebinding",
+      deps 1
+        "@react.component let make = (~caption) => {\n\
+         let render = () => <Preview caption />\n\
+         let preview = render\n\
+         let render = () => React.null\n\
+         React.useMemo0(preview)}" );
+    ( "named callback captures reactive shorthand",
+      deps 1
+        "@react.component let make = (~caption) => {\n\
+         let render = () => <Preview caption />\n\
+         React.useMemo0(render)}" );
+    ( "named callback shorthand dependency is covered",
+      deps 0
+        "@react.component let make = (~caption) => {\n\
+         let render = () => <Preview caption />\n\
+         React.useMemo1(render, [caption])}" );
     ( "annotation payload",
       deps 0 "@@example(React.useEffect1(() => {loadUser(id)\nNone}, []))" );
     ("JSX shorthand", missing_caption "<Preview caption />");

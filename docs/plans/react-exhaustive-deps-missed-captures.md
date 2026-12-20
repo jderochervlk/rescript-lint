@@ -50,10 +50,10 @@ lexical scope using the existing expression scope map. Keep the hook's scope
 for comparing binding identities and resolving dependencies. Apply this to
 both shorthand and explicit reads without changing hook recognition.
 
-- [ ] Reproduce the false positive, then cover module and render-local
+- [x] Reproduce the false positive, then cover module and render-local
   shadowing, a rebound callback alias target, and missing/covered reactive
   captures. Verify both JSX spellings with the CLI.
-- [ ] Update the rule and feature documentation. Run the focused rule tests,
+- [x] Update the rule and feature documentation. Run the focused rule tests,
   `make check` and `make coverage` before updating the PR.
 
 ### #64: Recover qualified hooks without trusting arbitrary names
@@ -122,6 +122,11 @@ did not clear the failure. No fixtures were changed.
 **#65 (2026-12-20):** The new regression failed before the fix. The original
 and explicit examples now report the same diagnostic and the covered example
 is clean. See [validation results](../features/react-exhaustive-deps-missed-captures.md#validation).
+
+**#65 review (2026-12-20):** Confirmed the false positive at 11:17 for
+shorthand and explicit props on `d1098ed`. Both are now clean in the CLI
+and LSP. All 50 focused cases pass. See the
+[review checks](../features/react-exhaustive-deps-missed-captures.md#named-callback-review-2026-12-20).
 
 **#64 still to run:** Repeat the CLI command for the original (exit 1, one
 correct finding) and covered variant (exit 0). Run

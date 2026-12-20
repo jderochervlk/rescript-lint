@@ -8,6 +8,10 @@ Include captured reactive values in supported React hook dependency lists.
 
 Effects and other supported hooks can observe stale values when a callback captures a changing value omitted from its dependencies. Checks cover recognized numbered ReScript bindings and dependency arrays/tuples. `false` disables the rule.
 
+For a named callback, the rule resolves captured names where the callback was
+defined. If `render` reads a module-level `caption`, calling `React.useMemo0(render)`
+inside a component with a `caption` prop does not make that prop a dependency.
+
 ## Examples
 ### Incorrect
 ```rescript

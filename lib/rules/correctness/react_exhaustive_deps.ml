@@ -56,7 +56,7 @@ let rec stable_alias ~scope_at ~global seen (value : Semantic_model.value) =
          | _ -> false)
      | None -> false
 
-let captured ~scope_at ~scope ~global callback =
+let captured ~scope_at ~scope ~global (callback_scope, callback) =
   let references = ref [] in
   let consumed = ref [] in
   let capture inner identifier name fields =
@@ -92,7 +92,7 @@ let captured ~scope_at ~scope ~global callback =
         | None -> ())
   in
   let callbacks = { Semantic_walk.nothing with expression } in
-  Semantic_walk.iter callbacks scope
+  Semantic_walk.iter callbacks callback_scope
     (Parser.Implementation [ Ast_helper.Str.eval callback ]);
   List.sort_uniq compare !references
 
@@ -103,16 +103,17 @@ let covered dependencies identity =
       || String.starts_with ~prefix:(dependency ^ ".") identity)
     dependencies
 
-let rec callback_body scope seen expression =
+(* A named callback closes over its declaration scope. Only the dependency
+   list and the visibility of captured bindings depend on the hook scope. *)
+let rec callback_body ~scope_at scope seen expression =
   match (Semantic_model.unwrap expression).Parsetree.pexp_desc with
   | Pexp_ident identifier -> (
       match Semantic_model.resolve scope identifier.txt with
-      | Some value when not (Names.mem value.identity seen) ->
-          Option.fold ~none:expression
-            ~some:(callback_body scope (Names.add value.identity seen))
-            value.expression
-      | _ -> expression)
-  | _ -> expression
+      | Some { expression = Some body; identity; _ }
+        when not (Names.mem identity seen) ->
+          callback_body ~scope_at (scope_at body) (Names.add identity seen) body
+      | _ -> (scope, expression))
+  | _ -> (scope, expression)
 
 let inspect_dependencies ~source emit ~scope_at ~global scope expression =
   match expression.Parsetree.pexp_desc with
@@ -129,7 +130,9 @@ let inspect_dependencies ~source emit ~scope_at ~global scope expression =
           in
           Option.iter
             (fun dependencies ->
-              let callback = callback_body scope Names.empty callback in
+              let callback =
+                callback_body ~scope_at scope Names.empty callback
+              in
               let missing =
                 captured ~scope_at ~scope ~global callback
                 |> List.filter (fun (_, identity) ->
