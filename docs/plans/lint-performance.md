@@ -2,9 +2,9 @@
 
 Created: 2026-12-21
 Last updated: 2026-12-21
-Status: Planned
+Status: In progress
 Issue: [#73](https://github.com/jderochervlk/rescript-lint/issues/73)
-Feature documentation: pending
+Feature documentation: [CLI benchmarks and control-flow analysis](../features/lint-performance.md)
 
 ## Problem and intended outcome
 
@@ -74,15 +74,16 @@ extrapolation. Keep the old implementation's recursion probes bounded.
 
 ### 1. Establish reproducible baselines
 
-- [ ] Add a bounded CLI benchmark under `scripts/benchmarks/` with deterministic
+- [x] Add a bounded CLI benchmark under `scripts/benchmarks/` with deterministic
   generators for the table. Include small, medium and large sizes, default,
   all-off, unrelated-rule-only and positive controls, plus file overrides.
   Use `--jsx-runtime react-dom` or `--test-framework rescript-vitest-3` where
   required. Limit runtime and report timeouts, never discard slow samples.
-- [ ] Freeze a release binary per revision outside `_build`. Record commit,
+- [x] Freeze a release binary per revision outside `_build`. Record commit,
   digest, OS, CPU, compiler, command, input sizes, warm-ups, samples, medians
   and exit/output checks. Use identical fixtures and paths on both revisions
-  without concurrent builds. Add a representative multi-file project and
+  without concurrent builds.
+- [ ] Supplement the synthetic project with a representative multi-file project and
   compare editor latency separately using the [existing LSP method](../editor/LSP_PERFORMANCE.md).
 
 ### 2. Eliminate disabled work, then bound enabled work
@@ -90,7 +91,7 @@ extrapolation. Keep the old implementation's recursion probes bounded.
 Each line is a separate review unit. Confirm the expensive path is not
 entered with only an unrelated rule enabled. For the enabled case:
 
-- [ ] **Control flow:** In [the control-flow pass](../../lib/engine/passes/control_flow_rules.ml)
+- [x] **Control flow:** In [the control-flow pass](../../lib/engine/passes/control_flow_rules.ml)
   and [duplicate conditions](../../lib/rules/correctness/no_duplicate_condition.ml),
   inspect each maximal chain once, normalize stable conditions once and
   avoid rebuilding switch guard prefixes. Preserve effectful resets, pattern
@@ -112,9 +113,9 @@ entered with only an unrelated rule enabled. For the enabled case:
   ancestors, dynamic values and spreads.
 - [ ] **React DOM:** In [the DOM pass](../../lib/engine/passes/react_dom_rules.ml),
   skip inactive element checks and avoid collection and shadowing walks when
-  both key rules are off. Replace growing-list deduplication here and in
-  control flow with ordered output plus membership checks. Retain each pass's
-  existing equality, first occurrence and same-range findings from other rules.
+  both key rules are off. Replace growing-list deduplication as in the
+  control-flow pass, retaining the DOM pass's equality, first occurrence
+  and same-range findings from other rules.
 - [ ] **Test events:** In [test rules](../../lib/engine/passes/test_rules.ml),
   collect only needed reporter inputs. Index assertions by owner and titles
   and hooks by suite. Check nested suites, named callbacks, conditional
@@ -152,6 +153,12 @@ findings). A relative-link check found all 60 targets across the three
 documents. The investigation measurements above were not rerun for this
 documentation change. Coverage and packaging checks are not applicable yet.
 
+**First implementation (2026-12-21):** Started from `1ca15cb` (#72) plus
+the plan in #74. The [benchmark and control-flow record](../features/lint-performance.md)
+describes the frozen release comparison, per-file rule selection and
+single-chain traversal. The remaining eight workload families have synthetic
+fixtures, not fixes. No editor performance improvement is claimed.
+
 For each implementation PR:
 
 1. Add a failing regression first. Check raw pre-filter findings or visit
@@ -178,5 +185,5 @@ For each implementation PR:
 
 Before batch reuse, agree on snapshot ownership and how to prove equivalence
 without masking filesystem changes. Defer watch and editor cache lifetimes
-until invalidation has a separate design. No implementation, new benchmark
-harness or optimization results are claimed by this planning change.
+until invalidation has a separate design. Next, isolate recursion inspection
+and bound the reachability search, then tackle unused semantic walks.

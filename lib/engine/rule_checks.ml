@@ -112,7 +112,7 @@ let check_optional_syntax_rules ~config ~source document =
 let check_syntax_rules ~config ~source document =
   let tree = document.Parser.tree in
   React_rules_of_hooks.check ~source tree
-  @ Control_flow_rules.check ~source tree
+  @ Control_flow_rules.check ~enabled:(Rule_config.enabled config) ~source tree
   @ Exception_rules.check ~source tree
   @ check_optional_syntax_rules ~config ~source document
   @ Blank_lines.check ~source document

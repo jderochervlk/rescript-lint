@@ -8,45 +8,36 @@ let metadata =
 
 open Control_flow_support
 
-let report_duplicates ~source diagnostics expressions =
-  let rec loop previous = function
-    | [] -> ()
-    | expression :: rest ->
-        if List.exists (equivalent expression) previous then
-          emit ~source diagnostics "no-duplicate-condition"
-            "This condition duplicates an earlier condition in the same chain."
-            expression;
-        let previous =
-          if stable expression then expression :: previous else []
-        in
-        loop previous rest
-  in
-  loop [] expressions
+module Tests = Set.Make (struct
+  type t = Parsetree.pattern option * Parsetree.expression
 
-let report_switch_guards ~source diagnostics cases =
-  let rec loop previous = function
-    | [] -> ()
-    | (case : Parsetree.case) :: rest ->
-        let comparable = List.filter (same_pattern case) previous in
-        let guards =
-          List.filter_map (fun case -> case.Parsetree.pc_guard) comparable
-          |> List.rev
-        in
-        let guards = guards @ Option.to_list case.pc_guard in
-        report_duplicates ~source diagnostics guards;
-        let previous =
-          match case.pc_guard with
-          | Some guard when stable guard -> case :: previous
-          | _ -> []
-        in
-        loop previous rest
-  in
-  loop [] cases
+  let compare = compare
+end)
 
-let inspect ~source diagnostics (expression : Parsetree.expression) =
-  match expression.pexp_desc with
-  | Pexp_ifthenelse _ ->
-      let branches, _ = if_chain expression in
-      report_duplicates ~source diagnostics (List.map fst branches)
-  | Pexp_match (_, cases) -> report_switch_guards ~source diagnostics cases
-  | _ -> ()
+(* An unstable test breaks the sequence for every pattern, not just its own. *)
+let remember report seen pattern condition =
+  if not (stable condition) then Tests.empty
+  else
+    let key = (Option.map normalized_pattern pattern, normalized condition) in
+    if Tests.mem key seen then (
+      report condition;
+      seen)
+    else Tests.add key seen
+
+let inspect ~source diagnostics branches =
+  let report =
+    emit ~source diagnostics metadata.id
+      "This condition duplicates an earlier condition in the same chain."
+  in
+  let inspect_case seen (case : Parsetree.case) =
+    match case.pc_guard with
+    | None -> Tests.empty
+    | Some guard -> remember report seen (Some case.pc_lhs) guard
+  in
+  let inspect_if seen (condition, _) = remember report seen None condition in
+  let (_ : Tests.t) =
+    match branches with
+    | If_chain (branches, _) -> List.fold_left inspect_if Tests.empty branches
+    | Switch cases -> List.fold_left inspect_case Tests.empty cases
+  in
+  ()

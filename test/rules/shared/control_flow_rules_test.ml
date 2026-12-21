@@ -3,6 +3,62 @@ open Control_flow_rules_test_support
 
 let clean text = check [] text
 
+let chain_visits =
+  let chain =
+    List.init 120 (fun i -> Printf.sprintf "if x == %d {%d}" i i)
+    |> String.concat " else "
+  in
+  let text = "if first {" ^ chain ^ "} else {(if last {a} else {b}: int)}" in
+  match Parser.parse (source text) with
+  | Error error -> Error (Lint_error.render error)
+  | Ok tree ->
+      let lengths = ref [] in
+      let inspect_branches = function
+        | Control_flow_support.If_chain (branches, _) ->
+            lengths := List.length branches :: !lengths
+        | Switch _ -> ()
+      in
+      Control_flow_support.iter ~inspect:ignore
+        ~inspect_branches:(Some inspect_branches) tree;
+      if List.rev !lengths = [ 2; 120 ] then Ok ()
+      else Error "Expected one visit per maximal chain, including nested bodies"
+
+(* Check dispatch before the linter filters disabled findings. *)
+let selected_rules selected =
+  let ( let* ) = Result.bind in
+  let source = source "if 1 == 1 {a} else if 1 == 1 {a} else {b}" in
+  let* document =
+    Parser.parse_document source |> Result.map_error Lint_error.render
+  in
+  let ids =
+    [
+      "no-constant-binary-expression";
+      "no-constant-condition";
+      "no-duplicate-condition";
+      "no-identical-branches";
+    ]
+  in
+  let* config =
+    List.fold_left
+      (fun result id ->
+        let* config = result in
+        Rule_config.set config ~id ~enabled:(List.mem id selected))
+      (Ok Rule_config.default) ids
+  in
+  let* findings =
+    Rule_checks.check ~config ~context:Semantic_model.default_context
+      ~project:None ~source document
+    |> Result.map_error Lint_error.render
+  in
+  let actual =
+    findings
+    |> List.filter_map (fun (d : Diagnostic.t) ->
+        if List.mem d.rule ids then Some d.rule else None)
+    |> List.sort_uniq String.compare
+  in
+  if actual = selected then Ok ()
+  else Error ("Unexpected control-flow checks: " ^ String.concat ", " actual)
+
 let parser_string expected text =
   match Parser.parse (source ("let value = " ^ text)) with
   | Ok
@@ -55,6 +111,33 @@ let non_identifier_callee =
 
 let checks =
   [
+    ("all control-flow checks disabled", selected_rules []);
+    ("binary only", selected_rules [ "no-constant-binary-expression" ]);
+    ("constant only", selected_rules [ "no-constant-condition" ]);
+    ("duplicates only", selected_rules [ "no-duplicate-condition" ]);
+    ("identical only", selected_rules [ "no-identical-branches" ]);
+    ("visit maximal chains once", chain_visits);
+    ( "nested chains track their own conditions",
+      check
+        [ "no-duplicate-condition"; "no-duplicate-condition" ]
+        "if ready {if ready {a} else if ready {b}} else if ready {b} else {c}"
+    );
+    ( "constrained else-if keeps branch and condition comparisons",
+      check
+        [ "no-duplicate-condition"; "no-identical-branches" ]
+        "if a {x} else {(if a {x} else {y}: int)}" );
+    ( "switch inside an else arm",
+      duplicate
+        "if first {1} else {switch x {| Some(a) if b => 2 | Some(a) if b => 3 \
+         | _ => 4}}" );
+    ( "intervening unguarded case resets all patterns",
+      clean
+        "switch value {| Some(x) if ready => x | None => 0 | Some(x) if ready \
+         => 1 | _ => 2}" );
+    ( "intervening unstable guard resets all patterns",
+      clean
+        "switch value {| Some(x) if ready => x | None if mutate() => 0 | \
+         Some(x) if ready => 1 | _ => 2}" );
     ( "literal comparison condition",
       check
         [ "no-constant-condition"; "no-constant-binary-expression" ]

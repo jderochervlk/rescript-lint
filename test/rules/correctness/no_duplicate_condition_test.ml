@@ -31,6 +31,19 @@ let checks_control_flow_rules_test_support =
         [ "no-duplicate-condition"; "no-duplicate-condition" ]
         "switch value {| Some(x) if ready => x | Some(x) if ready => 0 | \
          Some(x) if ready => 1 | _ => 2}" );
+    ( "long chain with one late repeat",
+      let chain =
+        List.init 120 (fun i -> Printf.sprintf "if x == %d {%d}" i i)
+        |> String.concat " else "
+      in
+      duplicate (chain ^ " else if x == 0 {120} else {121}") );
+    ( "long switch with one late repeat",
+      let guards =
+        List.init 96 (fun i -> Printf.sprintf "| Some(x) if x == %d => %d" i i)
+        |> String.concat " "
+      in
+      duplicate ("switch v {" ^ guards ^ " | Some(x) if x == 0 => 96 | _ => 97}")
+    );
   ]
 
 let () = Rule_test_runner.run checks_control_flow_rules_test_support

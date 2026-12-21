@@ -30,11 +30,8 @@ let report_switch_bodies ~source diagnostics cases =
   in
   loop cases
 
-let inspect ~source diagnostics (expression : Parsetree.expression) =
-  match expression.pexp_desc with
-  | Pexp_ifthenelse _ ->
-      let branches, otherwise = if_chain expression in
+let inspect ~source diagnostics = function
+  | If_chain (branches, otherwise) ->
       report_identical ~source diagnostics
         (List.map snd branches @ Option.to_list otherwise)
-  | Pexp_match (_, cases) -> report_switch_bodies ~source diagnostics cases
-  | _ -> ()
+  | Switch cases -> report_switch_bodies ~source diagnostics cases

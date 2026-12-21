@@ -26,12 +26,9 @@
     "rule": "mutability_check",
     "reason": "The AST iterator and reporting callbacks return unit; these local accumulators preserve traversal and diagnostic order.",
     "sites": [
-      [2, "No_constant_binary_expression.inspect ~source diagnostics expression;"],
-      [3, "No_constant_condition.inspect ~source diagnostics expression;"],
-      [4, "No_duplicate_condition.inspect ~source diagnostics expression;"],
-      [5, "No_identical_branches.inspect ~source diagnostics expression"],
-      [28, "inspect ~source diagnostics expression;"],
-      [37, "!diagnostics |> List.rev |> Source_range.sort |> deduplicate"]
+      [26, "select enabled ~source diagnostics"],
+      [34, "select enabled ~source diagnostics"],
+      [46, "!diagnostics |> List.rev |> Source_range.sort |> deduplicate"]
     ]
   },
   {
@@ -220,10 +217,7 @@
     "rule": "mutability_check",
     "reason": "The AST iterator and reporting callbacks return unit; these local accumulators preserve traversal and diagnostic order.",
     "sites": [
-      [16, "emit ~source diagnostics \"no-duplicate-condition\""],
-      [36, "report_duplicates ~source diagnostics guards;"],
-      [50, "report_duplicates ~source diagnostics (List.map fst branches)"],
-      [51, "| Pexp_match (_, cases) -> report_switch_guards ~source diagnostics cases"]
+      [29, "emit ~source diagnostics metadata.id"]
     ]
   },
   {
@@ -332,8 +326,8 @@
     "sites": [
       [15, "emit ~source diagnostics \"no-identical-branches\""],
       [26, "report_identical ~source diagnostics"],
-      [37, "report_identical ~source diagnostics"],
-      [39, "| Pexp_match (_, cases) -> report_switch_bodies ~source diagnostics cases"]
+      [35, "report_identical ~source diagnostics"],
+      [37, "| Switch cases -> report_switch_bodies ~source diagnostics cases"]
     ]
   },
   {
@@ -350,13 +344,13 @@
     "rule": "mutability_check",
     "reason": "The AST iterator and reporting callbacks return unit; these local accumulators preserve traversal and diagnostic order.",
     "sites": [
-      [161, "diagnostics :="],
-      [172, ":: !diagnostics"],
-      [195, "| Ppat_var name | Ppat_alias (_, name) -> names := name.txt :: !names"],
-      [196, "| Ppat_unpack _ -> unpacks_module := true"],
-      [204, "(!names, !unpacks_module)"],
-      [216, "if List.mem name names then found := true"],
-      [224, "!found"]
+      [158, "diagnostics :="],
+      [169, ":: !diagnostics"],
+      [231, "| Ppat_var name | Ppat_alias (_, name) -> names := name.txt :: !names"],
+      [232, "| Ppat_unpack _ -> unpacks_module := true"],
+      [240, "(!names, !unpacks_module)"],
+      [252, "if List.mem name names then found := true"],
+      [260, "!found"]
     ]
   },
   {
@@ -493,6 +487,15 @@
     "sites": [
       [35, "findings := (rule, message, location) :: !findings);"],
       [41, "match !findings with"]
+    ]
+  },
+  {
+    "path": "test/rules/shared/control_flow_rules_test.ml",
+    "rule": "mutability_check",
+    "reason": "Record the unit-returning visitor's chain lengths to detect repeated suffix visits without timing thresholds.",
+    "sites": [
+      [18, "lengths := List.length branches :: !lengths"],
+      [23, "if List.rev !lengths = [ 2; 120 ] then Ok ()"]
     ]
   },
   {
