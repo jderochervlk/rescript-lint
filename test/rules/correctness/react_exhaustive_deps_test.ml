@@ -23,28 +23,111 @@ let aliased_module_dag () =
   then Ok ()
   else Error "aliased module DAG lost stable function identity"
 
-let missing_caption jsx =
+let missing_dependency ?context ~prefix ~hook ~suffix name =
   let open Rescript_linter in
-  let prefix =
-    "module Preview = {@react.component let make = (~caption) => \
-     React.string(caption)}\n\
-     @react.component let make = (~caption) => "
-  in
-  let text = prefix ^ "React.useMemo0(() => " ^ jsx ^ ")" in
+  let text = prefix ^ hook ^ suffix in
   let source = Source.{ filename = "react.res"; kind = Implementation; text } in
   match Parser.parse source with
   | Error error -> Error (Lint_error.render error)
   | Ok tree -> (
-      match React_semantic_rules.check ~source tree with
+      match React_semantic_rules.check ?context ~source tree with
       | [ finding ]
         when finding.rule = "react/exhaustive-deps"
              && finding.message
-                = "Include captured reactive values in the dependency list: \
-                   caption."
+                = "Include captured reactive values in the dependency list: "
+                  ^ name ^ "."
              && finding.range.start.byte_offset = String.length prefix
-             && finding.range.finish.byte_offset = String.length text ->
+             && finding.range.finish.byte_offset
+                = String.length prefix + String.length hook ->
           Ok ()
-      | _ -> Error ("Expected only caption at the hook call: " ^ jsx))
+      | _ -> Error ("Expected only " ^ name ^ " at the hook call: " ^ text))
+
+let missing_caption jsx =
+  missing_dependency
+    ~prefix:
+      "module Preview = {@react.component let make = (~caption) => \
+       React.string(caption)}\n\
+       @react.component let make = (~caption) => "
+    ~hook:("React.useMemo0(() => " ^ jsx ^ ")")
+    ~suffix:"" "caption"
+
+let open_checks =
+  let open React_semantic_rules_test_support in
+  let component =
+    "@react.component let make = (~renderItem) => React.useMemo1(() => \
+     renderItem(), [])"
+  in
+  let shadow = "module React = {let useMemo1 = (fn, deps) => fn()}\n" in
+  let render_item ?context prelude =
+    missing_dependency ?context
+      ~prefix:
+        (prelude
+       ^ "\n@react.component\nlet make = (~renderItem) => {\n  let _result = ")
+      ~hook:"React.useMemo1(() => renderItem(), [])" ~suffix:"\n  React.null\n}"
+      "renderItem"
+  in
+  [
+    ("unresolved open", render_item "open ReactNative\n");
+    ("multiple unknown opens", render_item "open Missing\nopen Other");
+    ("known empty open", render_item "module Empty = {}\nopen Empty");
+    ("no open", render_item "");
+    ( "opaque project module",
+      render_item
+        ~context:
+          {
+            Rescript_linter.Semantic_model.default_context with
+            project_modules = [ "ReactNative" ];
+          }
+        "open ReactNative" );
+    ( "supplied dependency after unknown open",
+      deps 0
+        "open Missing\n\
+         let useItem = renderItem => React.useMemo1(() => renderItem(), \
+         [renderItem])" );
+    ( "JSX shorthand after unknown open",
+      deps 1
+        "open Missing\n\
+         @react.component let make = (~caption) => React.useMemo0(() => \
+         <Preview caption />)" );
+    ( "local open before reactive binding",
+      deps 1
+        "let useItem = () => {open Missing; let id = read()\n\
+         React.useMemo0(() => id)}" );
+    ( "unknown open does not restore obscured values",
+      deps 0 "let useItem = id => {open Missing; React.useMemo0(() => id)}" );
+    ( "shadow before unknown open",
+      deps 0 (shadow ^ "open Missing\n" ^ component) );
+    ( "replacement React re-exporting a hook is not the built-in adapter",
+      deps 0
+        ("module OriginalReact = React\n\
+          module React = {let useMemo1 = OriginalReact.useMemo1}\n\
+          open Missing\n" ^ component) );
+    ("shadow after unknown open", deps 0 ("open Missing\n" ^ shadow ^ component));
+    ( "opening a known React shadow after an unknown open",
+      deps 0
+        ("module Other = {" ^ shadow ^ "}\nopen Missing\nopen Other\n"
+       ^ component) );
+    ("unknown include is not an open", deps 0 ("include Missing\n" ^ component));
+    ( "unknown include clears earlier open evidence",
+      deps 0 ("open Missing\ninclude Other\n" ^ component) );
+    ( "unknown open does not recover an alias",
+      deps 0
+        "module R = React\n\
+         open Missing\n\
+         let useItem = id => R.useMemo0(() => id)" );
+    ( "unknown open does not infer bare hooks",
+      deps 0 "open Missing\nlet useItem = id => useMemo0(() => id)" );
+    ( "stable hook values after unknown open",
+      missing_dependency
+        ~prefix:
+          "open Missing\n\
+           let useItem = id => {\n\
+           let (_, set) = React.useState(() => 0)\n\
+           let (_, dispatch) = React.useReducer(reduce, 0)\n\
+           let input = React.useRef(None)\n"
+        ~hook:"React.useEffect0(() => {send(set, dispatch, input, id)\nNone})"
+        ~suffix:"}" "id" );
+  ]
 
 let checks_react_semantic_rules_test_support =
   let open React_semantic_rules_test_support in
@@ -303,5 +386,6 @@ let checks_react_semantic_rules_test_support =
   ]
 
 let () =
+  Rule_test_runner.run open_checks;
   Rule_test_runner.run checks_react_semantic_rules_test_support;
   Rule_test_runner.run [ ("aliased module DAG", aliased_module_dag ()) ]

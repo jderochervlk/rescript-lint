@@ -41,6 +41,7 @@ type type_origin = Standard of string list | Declared of declaration
 type scope = {
   values : value Names.t;
   modules : scope Names.t;
+  obscured_modules : scope Names.t;
   types : typ Names.t;
   type_identities : type_origin Names.t;
   constructors : typ Names.t;
@@ -75,6 +76,7 @@ let empty =
   {
     values = Names.empty;
     modules = Names.empty;
+    obscured_modules = Names.empty;
     types = Names.empty;
     type_identities = Names.empty;
     constructors = Names.empty;
@@ -106,19 +108,20 @@ let add_type ?(standard = false) ?source name value scope =
 let add_constructor name value scope =
   { scope with constructors = Names.add name value scope.constructors }
 
+let overlay_names outer inner =
+  Names.union (fun _ _ right -> Some right) outer inner
+
 let overlay outer inner =
-  let merge outer inner =
-    Names.union (fun _ _ right -> Some right) outer inner
-  in
   let outer =
     if inner.opaque then { empty with origin = outer.origin } else outer
   in
   {
-    values = merge outer.values inner.values;
-    modules = merge outer.modules inner.modules;
-    types = merge outer.types inner.types;
-    type_identities = merge outer.type_identities inner.type_identities;
-    constructors = merge outer.constructors inner.constructors;
+    values = overlay_names outer.values inner.values;
+    modules = overlay_names outer.modules inner.modules;
+    obscured_modules = outer.obscured_modules;
+    types = overlay_names outer.types inner.types;
+    type_identities = overlay_names outer.type_identities inner.type_identities;
+    constructors = overlay_names outer.constructors inner.constructors;
     origin = outer.origin;
     opaque = outer.opaque || inner.opaque;
   }
@@ -200,10 +203,23 @@ let standard_type scope identifier =
        (lookup (fun scope -> scope.type_identities) scope))
     (function Standard path -> Some path | Declared _ -> None)
 
+(* Keep the last known module bindings separate from normal lookup. A later
+   open may itself be obscured but still have known conflicting exports. *)
+let obscured_by_open scope names =
+  let modules = overlay_names scope.obscured_modules scope.modules in
+  match module_path { scope with modules } names with
+  | None -> modules
+  | Some opened -> overlay_names modules opened.modules
+
 let open_path scope identifier =
-  match Option.bind (path identifier) (module_path scope) with
-  | Some nested -> overlay scope nested
+  match path identifier with
   | None -> unknown
+  | Some names -> (
+      match module_path scope names with
+      | Some nested when not nested.opaque -> overlay scope nested
+      | nested ->
+          let opened = Option.fold ~none:unknown ~some:(overlay scope) nested in
+          { opened with obscured_modules = obscured_by_open scope names })
 
 let rec unwrap (expression : Parsetree.expression) =
   match expression.pexp_desc with
