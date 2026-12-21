@@ -56,33 +56,43 @@ let rec stable_alias ~scope_at ~global seen (value : Semantic_model.value) =
          | _ -> false)
      | None -> false
 
-let captured ~scope_at ~scope ~global callback =
+let captured ~scope_at ~scope ~global (callback_scope, callback) =
   let references = ref [] in
   let consumed = ref [] in
-  let callbacks =
-    {
-      Semantic_walk.nothing with
-      expression =
-        (fun inner expression ->
-          if not (List.exists (fun child -> child == expression) !consumed) then
-            match access expression with
-            | Some (identifier, name, fields, children) -> (
-                consumed := children @ !consumed;
-                match Semantic_model.resolve inner identifier.txt with
-                | Some value
-                  when not (stable_alias ~scope_at ~global Names.empty value)
-                  -> (
-                    match Semantic_model.resolve scope identifier.txt with
-                    | Some outer when outer.identity = value.identity ->
-                        references :=
-                          (name, access_key value.identity fields)
-                          :: !references
-                    | _ -> ())
-                | _ -> ())
-            | _ -> ());
-    }
+  let capture inner identifier name fields =
+    match Semantic_model.resolve inner identifier with
+    | Some value when not (stable_alias ~scope_at ~global Names.empty value)
+      -> (
+        match Semantic_model.resolve scope identifier with
+        | Some outer when outer.identity = value.identity ->
+            references :=
+              (name, access_key value.identity fields) :: !references
+        | _ -> ())
+    | _ -> ()
   in
-  Semantic_walk.iter callbacks scope
+  (* Shorthand props have no expression for the semantic walk to visit. *)
+  let capture_prop inner (prop : Jsx_model.property) =
+    match prop.value with
+    | None -> capture inner (Longident.Lident prop.name) prop.name []
+    | Some _ -> ()
+  in
+  let expression inner expression =
+    match expression.Parsetree.pexp_desc with
+    | Pexp_jsx_element _ ->
+        Option.iter
+          (fun element ->
+            List.iter (capture_prop inner) element.Jsx_model.props)
+          (Jsx_model.of_expression expression)
+    | _ when List.exists (fun child -> child == expression) !consumed -> ()
+    | _ -> (
+        match access expression with
+        | Some (identifier, name, fields, children) ->
+            consumed := children @ !consumed;
+            capture inner identifier.txt name fields
+        | None -> ())
+  in
+  let callbacks = { Semantic_walk.nothing with expression } in
+  Semantic_walk.iter callbacks callback_scope
     (Parser.Implementation [ Ast_helper.Str.eval callback ]);
   List.sort_uniq compare !references
 
@@ -93,16 +103,17 @@ let covered dependencies identity =
       || String.starts_with ~prefix:(dependency ^ ".") identity)
     dependencies
 
-let rec callback_body scope seen expression =
+(* A named callback closes over its declaration scope. Only the dependency
+   list and the visibility of captured bindings depend on the hook scope. *)
+let rec callback_body ~scope_at scope seen expression =
   match (Semantic_model.unwrap expression).Parsetree.pexp_desc with
   | Pexp_ident identifier -> (
       match Semantic_model.resolve scope identifier.txt with
-      | Some value when not (Names.mem value.identity seen) ->
-          Option.fold ~none:expression
-            ~some:(callback_body scope (Names.add value.identity seen))
-            value.expression
-      | _ -> expression)
-  | _ -> expression
+      | Some { expression = Some body; identity; _ }
+        when not (Names.mem identity seen) ->
+          callback_body ~scope_at (scope_at body) (Names.add identity seen) body
+      | _ -> (scope, expression))
+  | _ -> (scope, expression)
 
 let inspect_dependencies ~source emit ~scope_at ~global scope expression =
   match expression.Parsetree.pexp_desc with
@@ -119,7 +130,9 @@ let inspect_dependencies ~source emit ~scope_at ~global scope expression =
           in
           Option.iter
             (fun dependencies ->
-              let callback = callback_body scope Names.empty callback in
+              let callback =
+                callback_body ~scope_at scope Names.empty callback
+              in
               let missing =
                 captured ~scope_at ~scope ~global callback
                 |> List.filter (fun (_, identity) ->

@@ -53,6 +53,8 @@ jobs:
       matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    env:
+      OCAML_COMPILER: "5.5.0"
     defaults:
       run:
         shell: bash
@@ -73,11 +75,17 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "24"
+      # On Intel macOS setup-ocaml tries to build Darcs and Mercurial from
+      # source via Homebrew. Our pins only require Git and HTTPS.
+      - name: Set up OCaml on Intel macOS
+        if: matrix.id == 'darwin-x64'
+        run: bash .release-control/scripts/ci/setup-intel-macos.sh
       - name: Set up OCaml
+        if: matrix.id != 'darwin-x64'
         id: setup-ocaml
         uses: ocaml/setup-ocaml@93303b622b2522e4411e295f9e77411a24912ac7 # v3.9.0
         with:
-          ocaml-compiler: "5.5.0"
+          ocaml-compiler: ${{ env.OCAML_COMPILER }}
           opam-local-packages: rescript_linter.opam
       - name: Observe Opam releases after setup failure
         if: ${{ failure() && steps.setup-ocaml.outcome == 'failure' }}
