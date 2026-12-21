@@ -154,9 +154,6 @@ let normalized expression =
 let normalized_pattern pattern =
   locationless_mapper.pat locationless_mapper pattern
 
-let equivalent left right =
-  stable left && stable right && normalized left = normalized right
-
 let emit ~source diagnostics rule message (expression : Parsetree.expression) =
   diagnostics :=
     Diagnostic.
@@ -171,16 +168,55 @@ let emit ~source diagnostics rule message (expression : Parsetree.expression) =
       }
     :: !diagnostics
 
+type branches =
+  | If_chain of
+      (Parsetree.expression * Parsetree.expression) list
+      * Parsetree.expression option
+  | Switch of Parsetree.case list
+
 let if_chain expression =
   let rec loop branches expression =
     match (unwrap expression).pexp_desc with
     | Pexp_ifthenelse (condition, body, Some otherwise) ->
         loop ((condition, body) :: branches) otherwise
     | Pexp_ifthenelse (condition, body, None) ->
-        (List.rev ((condition, body) :: branches), None)
-    | _ -> (List.rev branches, Some expression)
+        If_chain (List.rev ((condition, body) :: branches), None)
+    | _ -> If_chain (List.rev branches, Some expression)
   in
   loop [] expression
+
+(* Only an else arm (through the same wrappers as [unwrap]) can continue
+   a chain. Conditions and bodies always start independent traversals. *)
+let iter ~inspect ~inspect_branches tree =
+  let default = Ast_iterator.default_iterator in
+  let rec visit continuation (it : Ast_iterator.iterator) expression =
+    inspect expression;
+    match (inspect_branches, expression.Parsetree.pexp_desc) with
+    | Some check, Pexp_ifthenelse (condition, body, otherwise) ->
+        if not continuation then check (if_chain expression);
+        it.expr it condition;
+        it.expr it body;
+        Option.iter (visit true it) otherwise
+    | Some _, Pexp_constraint (inner, typ) when continuation ->
+        visit true it inner;
+        it.typ it typ
+    | Some _, Pexp_newtype (_, inner) when continuation -> visit true it inner
+    | Some check, Pexp_match (_, cases) ->
+        check (Switch cases);
+        default.expr it expression
+    | _ -> default.expr it expression
+  in
+  let visitor =
+    {
+      default with
+      expr = visit false;
+      attribute = (fun _ _ -> ());
+      attributes = (fun _ _ -> ());
+    }
+  in
+  match tree with
+  | Parser.Implementation structure -> visitor.structure visitor structure
+  | Interface signature -> visitor.signature visitor signature
 
 let pattern_bindings pattern =
   let names = ref [] in

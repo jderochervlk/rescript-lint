@@ -1,37 +1,46 @@
-let inspect ~source diagnostics expression =
-  No_constant_binary_expression.inspect ~source diagnostics expression;
-  No_constant_condition.inspect ~source diagnostics expression;
-  No_duplicate_condition.inspect ~source diagnostics expression;
-  No_identical_branches.inspect ~source diagnostics expression
+module Findings = Set.Make (struct
+  type t = string * int * int
 
-let same_finding (left : Diagnostic.t) (right : Diagnostic.t) =
-  left.rule = right.rule
-  && left.range.start.byte_offset = right.range.start.byte_offset
-  && left.range.finish.byte_offset = right.range.finish.byte_offset
+  let compare = compare
+end)
 
 let deduplicate diagnostics =
-  List.fold_left
-    (fun findings diagnostic ->
-      if List.exists (same_finding diagnostic) findings then findings
-      else diagnostic :: findings)
-    [] diagnostics
-  |> List.rev
-
-let check ~(source : Source.t) tree =
-  let diagnostics = ref [] in
-  let visitor =
-    let default = Ast_iterator.default_iterator in
-    {
-      default with
-      expr =
-        (fun iterator expression ->
-          inspect ~source diagnostics expression;
-          default.expr iterator expression);
-      attribute = (fun _ _ -> ());
-      attributes = (fun _ _ -> ());
-    }
+  let add (seen, kept) (d : Diagnostic.t) =
+    let key = (d.rule, d.range.start.byte_offset, d.range.finish.byte_offset) in
+    if Findings.mem key seen then (seen, kept)
+    else (Findings.add key seen, d :: kept)
   in
-  (match tree with
-  | Parser.Implementation structure -> visitor.structure visitor structure
-  | Interface signature -> visitor.signature visitor signature);
+  List.fold_left add (Findings.empty, []) diagnostics |> snd |> List.rev
+
+let select enabled ~source diagnostics rules =
+  List.filter_map
+    (fun (metadata, inspect) ->
+      if enabled metadata.Rule_metadata.id then
+        Some (inspect ~source diagnostics)
+      else None)
+    rules
+
+let check ?(enabled = fun _ -> true) ~source tree =
+  let diagnostics = ref [] in
+  let expressions =
+    select enabled ~source diagnostics
+      [
+        ( No_constant_binary_expression.metadata,
+          No_constant_binary_expression.inspect );
+        (No_constant_condition.metadata, No_constant_condition.inspect);
+      ]
+  in
+  let branches =
+    select enabled ~source diagnostics
+      [
+        (No_duplicate_condition.metadata, No_duplicate_condition.inspect);
+        (No_identical_branches.metadata, No_identical_branches.inspect);
+      ]
+  in
+  let run checks node = List.iter (fun inspect -> inspect node) checks in
+  let inspect_branches =
+    match branches with [] -> None | _ -> Some (run branches)
+  in
+  if expressions <> [] || branches <> [] then
+    Control_flow_support.iter ~inspect:(run expressions) ~inspect_branches tree;
   !diagnostics |> List.rev |> Source_range.sort |> deduplicate
