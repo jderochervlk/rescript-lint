@@ -13,5 +13,5 @@ the code directory map are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `development/` | [Dependencies](development/DEPENDENCIES.md), [OCaml lint](development/OCAML_LINT.md), [distribution](development/DISTRIBUTION.md), [npm packaging](development/NPM.md), [source rebuilds](development/REBUILD.md), [releases](development/RELEASING.md) |
 | `planning/` | [Project plan](planning/PLAN.md), [backlog](planning/FOLLOW_UPS.md), [milestone prompt](planning/NEXT_MILESTONE_PROMPT.md) |
 | `features/` | [Duplicate JSX props](features/react-jsx-no-duplicate-props.md), [React hook dependency captures](features/react-exhaustive-deps-missed-captures.md), [rule documentation and onboarding](features/rule-documentation.md), [alpha version consistency and reconciliation](features/alpha-version-automation.md), [current status documentation](features/current-status-documentation.md) |
-| `plans/` | [Alpha automation implementation and pending rollout](plans/issue-21-alpha-versions.md) |
+| `plans/` | [Lint performance](plans/lint-performance.md), [alpha automation implementation and pending rollout](plans/issue-21-alpha-versions.md) |
 | `decisions/` | [Implementation language](decisions/001-implementation-language.md), [LSP protocol library](decisions/002-lsp-protocol-library.md) |
