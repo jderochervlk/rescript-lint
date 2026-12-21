@@ -1,7 +1,7 @@
 # User-facing rule documentation
 
 Created: 2026-11-02
-Last updated: 2026-11-02
+Last updated: 2026-12-21
 Status: Implemented
 Issue: none
 
@@ -9,7 +9,7 @@ Issue: none
 
 The [README](../../README.md) provides consumer installation, CLI usage,
 configuration, editor setup, and the complete categorized rule list.
-All 124 registered rules have an individual Markdown page at
+Every registered rule has an individual Markdown page at
 `docs/rules/<rule-id>.md`, preserving namespace directories. Each page includes
 default activation, category, autofix support, incorrect and correct ReScript
 examples, configuration, and relevant limitations.
@@ -45,7 +45,6 @@ Rule examples and essential limitations now live on the individual rule pages.
 The old aggregate example document and generic example/boundary footer
 redirects have been removed. Equivalent older snippets were consolidated;
 distinct scenarios remain as named incorrect/correct pairs on their rule pages.
-There are 130 pairs across the 124 registered rule pages.
 
 The compiler audit reads primary and named example pairs directly from each
 registered rule page. It uses the documented JSON options, validates the raw

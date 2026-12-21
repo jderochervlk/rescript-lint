@@ -819,6 +819,11 @@
  (libraries rescript_linter rule_test_support unix))
 
 (test
+ (name react_jsx_no_duplicate_props_test)
+ (modules react_jsx_no_duplicate_props_test)
+ (libraries rescript_linter rule_test_support unix))
+
+(test
  (name react_no_array_index_key_test)
  (modules react_no_array_index_key_test)
  (libraries rescript_linter rule_test_support unix))

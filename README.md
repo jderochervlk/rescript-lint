@@ -4,7 +4,7 @@ A native linter for [ReScript](https://rescript-lang.org/). It checks `.res`
 and `.resi` source directly, without requiring an OCaml toolchain or a ReScript
 build for syntax rules.
 
-124 rules for correctness, readability, performance, React, accessibility, tests,
+125 rules for correctness, readability, performance, React, accessibility, tests,
 and project policies. Twelve rules are enabled by default; the rest are opt-in.
 Each [rule](#rules) has examples, configuration, and autofix information.
 
@@ -324,6 +324,7 @@ limitations before using it as an enforcement gate.
 | [only-used-in-recursion](docs/rules/only-used-in-recursion.md) | Report parameters only forwarded through recursive calls. | — | — |
 | [react/exhaustive-deps](docs/rules/react/exhaustive-deps.md) | Check hook dependencies, including JSX shorthand and direct React hooks after unresolved opens. | — | — |
 | [react/jsx-key](docs/rules/react/jsx-key.md) | Require keys on supported collection-generated JSX. | — | — |
+| [react/jsx-no-duplicate-props](docs/rules/react/jsx-no-duplicate-props.md) | Report repeated prop names on one JSX element, including `key`. | — | — |
 | [react/no-children-prop](docs/rules/react/no-children-prop.md) | Pass children through JSX child syntax. | — | — |
 | [react/no-danger-with-children](docs/rules/react/no-danger-with-children.md) | Do not combine raw HTML with children. | — | — |
 | [react/void-dom-elements-no-children](docs/rules/react/void-dom-elements-no-children.md) | Keep children and raw HTML off void elements. | — | — |

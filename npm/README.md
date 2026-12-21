@@ -1,7 +1,7 @@
 # @jvlk/rescript-lint
 
-A native ReScript linter using the official ReScript 12.3.1 parser, with 124
-registered rules: twelve defaults and 112 opt-in rules.
+A native ReScript linter using the official ReScript 12.3.1 parser, with 125
+registered rules: twelve defaults and 113 opt-in rules.
 
 `rescript-lint --inspect-config src/Main.res --config rescript-lint.json --format json`
 reports effective per-file settings and their origins without running analysis.
@@ -71,7 +71,7 @@ These twelve rules are enabled by default:
 | `no-useless-catch` | Handlers that only rethrow the unchanged exception |
 
 Optional packs add ten syntax policies, twenty semantic/API rules, 34 JSX
-accessibility rules, twelve React rules, twelve test rules and five project
+accessibility rules, thirteen React rules, twelve test rules and five project
 policies. JSX/React additions require `--jsx-runtime react-dom`; test rules
 require `--test-framework rescript-vitest-3`. Missing adapters and required
 metadata produce analysis errors. The existing rules-of-hooks default remains
