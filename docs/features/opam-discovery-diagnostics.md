@@ -1,19 +1,21 @@
 # Opam release discovery diagnostics
 
 Created: 2026-10-22
-Last updated: 2026-10-22
+Last updated: 2026-12-21
 Status: Implemented; hosted evidence pending
 Issue: none
 
 ## Supported behavior and usage
 
-The shared npm workflow gives setup-ocaml an id and runs
+On targets using `setup-ocaml`, the shared npm workflow gives it an id and runs
 `node scripts/ci/opam-discovery.mjs` only after that step fails. It makes one
 authenticated default-page request to the public GitHub Opam releases endpoint
 with the same `github.token` used by the action's default input. It logs HTTP
 status, allowlisted bounded headers, release count/tags, and matching platform
 binary/signature availability. It does not duplicate semver interpretation;
 tags are evidence for the pinned action's stable `<2.7.0` selection.
+The [Intel macOS bootstrap](intel-macos-opam-setup.md) uses a pinned release
+without discovery, so this observer does not run on that path.
 
 The script limits body consumption to 2 MiB, release/asset counts, and external
 text length. It redacts reflected credentials and never prints raw errors,

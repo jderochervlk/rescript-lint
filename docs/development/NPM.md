@@ -112,6 +112,8 @@ test coverage, checks the actual runner target, packs both packages, and tests
 the installation. The Linux x64 job also runs formatting and OCaml coverage.
 Linux and macOS run the native test suite; Windows runs the package and installed
 CLI checks because the native suite includes POSIX file-permission tests.
+Only [Intel macOS](../features/intel-macos-opam-setup.md) bootstraps the
+signed Opam binary directly to avoid Homebrew's optional VCS installations.
 
 `.github/workflows/release.yml` runs for a `v*` tag or a manual dispatch. A
 dispatch defaults to build-only; `stage=true` also uploads the verified tarballs
