@@ -52,7 +52,9 @@ compatibility limits.
    semantic workloads before adding coalescing or background analysis. The
    2026-09-21 measurement records a 5,000-line JSX change p95 of 145.336 ms,
    above the provisional 50 ms target; see
-   [LSP performance measurements](../editor/LSP_PERFORMANCE.md).
+   [LSP performance measurements](../editor/LSP_PERFORMANCE.md). Track
+   disabled-rule work, repeated analysis and CLI batch preparation in the
+   [lint performance plan](../plans/lint-performance.md).
 4. Extend throws analysis only with proven metadata: fresh exception-template
    instantiation, additional module/type forms and compatible compiler artifacts
    where source declarations are insufficient.
