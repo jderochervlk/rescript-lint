@@ -1,8 +1,8 @@
 # Recover missed React hook dependencies
 
 Created: 2026-12-20
-Last updated: 2026-12-20
-Status: Partially implemented (#65 implemented; #64 deferred)
+Last updated: 2026-12-21
+Status: In progress (#65 implemented; #64 in progress)
 Issues: [#65 JSX prop shorthand](https://github.com/jderochervlk/rescript-lint/issues/65), [#64 unresolved open](https://github.com/jderochervlk/rescript-lint/issues/64)
 Feature documentation: [React hook dependency captures](../features/react-exhaustive-deps-missed-captures.md)
 
@@ -72,11 +72,23 @@ Neither an opaque scope alone nor a matching name is sufficient. Do not guess
 bare names, unresolved aliases or bindings lost inside a callback. Apply the
 same recognition policy to stable setters and refs to avoid new false positives.
 
+### #64 decision (2026-12-21)
+
+Prefer the direct React hook diagnostic requested by #64 over silence when
+the only uncertainty is an unresolved `open`. A missing signature could hide
+a conflicting export; document this assumption. Retain the previous module
+bindings as evidence separate from ordinary resolution. Use it only when a
+direct `React` member is unavailable, the previous binding was the built-in
+React adapter and no visible replacement exists. Keep that evidence local to
+the lexical scope. Do not restore values, infer aliases, or treat an unknown
+`include` as an open. Use the same helper for dependency and stable hooks.
+
 ## Implementation steps
 
 - [x] Recheck #65 on current `main` (`9e790f45`). The original CLI example
   exited 0 and the explicit prop reported `caption` at 7:26 (exit 1).
-- [ ] Recheck #64 before implementing it and add its regression to
+- [x] Recheck #64 before implementing it.
+- [ ] Add its regression to
   `test/rules/correctness/react_exhaustive_deps_test.ml`.
 - [x] Implement #65 in `lib/rules/correctness/react_exhaustive_deps.ml`.
   Compare shorthand and explicit props on self-closing and paired tags.
@@ -135,8 +147,8 @@ and `make coverage` with the pinned coverage tools.
 
 ## Open questions and remaining work
 
-For #64, an unknown module could itself export a different `React`. Confirm
-the proposed preference for reporting direct qualified hooks in that ambiguous
-case, provided no known shadow exists. If that risk is unacceptable, require
-module signature information instead; this would leave the standalone example
-unresolved. This decision does not block #65.
+The choice for #64 is recorded above. On `9eb639a` the CLI command above
+exited 0 for both `open ReactNative` and `open Missing`, and reported
+`renderItem` (exit 1) without an open or with a known empty module.
+Verify the correction on this branch and consolidate this plan into the
+feature document once both fixes are complete.
