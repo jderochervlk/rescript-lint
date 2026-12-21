@@ -262,8 +262,8 @@
       [86, "| _ when List.exists (fun child -> child == expression) !consumed -> ()"],
       [90, "consumed := children @ !consumed;"],
       [97, "List.sort_uniq compare !references"],
-      [160, "(fun _ value -> stable := Names.add value.Semantic_model.identity !stable)"],
-      [184, "!stable"]
+      [180, "(fun _ value -> stable := Names.add value.Semantic_model.identity !stable)"],
+      [204, "!stable"]
     ]
   },
   {
@@ -341,8 +341,8 @@
     "rule": "mutability_check",
     "reason": "The AST iterator and reporting callbacks return unit; these local accumulators preserve traversal and diagnostic order.",
     "sites": [
-      [309, "pat = (fun _ child -> result := bind_pattern !result Unknown child);"],
-      [315, "!result"]
+      [325, "pat = (fun _ child -> result := bind_pattern !result Unknown child);"],
+      [331, "!result"]
     ]
   },
   {

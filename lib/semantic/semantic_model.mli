@@ -41,6 +41,9 @@ type type_origin = Standard of string list | Declared of declaration
 type scope = {
   values : value Names.t;
   modules : scope Names.t;
+  obscured_modules : scope Names.t;
+      (** Last known module bindings obscured by unresolved opens. Evidence
+          only, not part of resolution. Visible [modules] take precedence. *)
   types : typ Names.t;
   type_identities : type_origin Names.t;
   constructors : typ Names.t;

@@ -117,6 +117,17 @@ let shadowing_check =
     && module_path shadowed [ "Stdlib"; "Array" ]
        = module_path scope [ "Array" ] )
 
+let unresolved_open_check =
+  let opened = open_path scope (identifier [ "Missing" ]) in
+  let length = identifier [ "Array"; "length" ] in
+  ( "obscured modules are evidence, not visible bindings",
+    Names.find_opt "Array" opened.obscured_modules
+    = module_path scope [ "Array" ]
+    && module_path opened [ "Array" ] = None
+    && resolve opened length = None
+    && value_provenance opened length = Unavailable
+    && Names.is_empty (overlay opened unknown).obscured_modules )
+
 let signature_scope entries update =
   let parsed =
     List.fold_left
@@ -209,7 +220,8 @@ let namespace_check project_modules =
 
 let () =
   Rule_test_runner.run
-    (Rule_test_runner.of_bools (runtime_checks @ [ shadowing_check ])
+    (Rule_test_runner.of_bools
+       (runtime_checks @ [ shadowing_check; unresolved_open_check ])
     @ [
         ("project signature metadata", project_signature_check);
         ("out-of-order signatures settle", alias_order_check);
