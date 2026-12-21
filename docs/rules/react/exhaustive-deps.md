@@ -70,4 +70,14 @@ let make = (~caption) => React.useMemo1(() => <Preview caption />, [caption])
 Run with `npx rescript-lint --config rescript-lint.json src/Example.res`.
 
 ## Limitations
+If the linter cannot resolve `open ReactNative`, it still checks direct calls
+such as `React.useMemo1(() => renderItem(), [])` when the built-in React
+binding was visible before the open. It reports `renderItem` if it is a
+component parameter declared after the open. Supplying `[renderItem]` covers
+the read.
+
+This assumes the unknown module does not export its own `React`. A known
+replacement takes precedence. The rule does not guess bare hooks, recover
+lost aliases or restore values hidden by the open.
+
 Tracks identity/field paths, aliases and shadowing; excludes module-level values and known stable setters/refs. Arbitrary custom-hook contracts and dynamic callback/dependency expressions can remain unknown. Findings are not rewritten. Missing adapter or required analysis information is an analysis error, distinct from a clean result.

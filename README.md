@@ -322,7 +322,7 @@ limitations before using it as an enforcement gate.
 | [no-unused-export](docs/rules/no-unused-export.md) | Report unused public declarations using Reanalyze evidence. | — | — |
 | [no-useless-catch](docs/rules/no-useless-catch.md) | Report catches that only rethrow. | ✅ | — |
 | [only-used-in-recursion](docs/rules/only-used-in-recursion.md) | Report parameters only forwarded through recursive calls. | — | — |
-| [react/exhaustive-deps](docs/rules/react/exhaustive-deps.md) | Check values captured by inline and named hook callbacks, including JSX shorthand props. | — | — |
+| [react/exhaustive-deps](docs/rules/react/exhaustive-deps.md) | Check hook dependencies, including JSX shorthand and direct React hooks after unresolved opens. | — | — |
 | [react/jsx-key](docs/rules/react/jsx-key.md) | Require keys on supported collection-generated JSX. | — | — |
 | [react/no-children-prop](docs/rules/react/no-children-prop.md) | Pass children through JSX child syntax. | — | — |
 | [react/no-danger-with-children](docs/rules/react/no-danger-with-children.md) | Do not combine raw HTML with children. | — | — |

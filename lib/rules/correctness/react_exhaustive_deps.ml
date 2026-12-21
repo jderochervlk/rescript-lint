@@ -115,12 +115,32 @@ let rec callback_body ~scope_at scope seen expression =
       | _ -> (scope, expression))
   | _ -> (scope, expression)
 
+(* An unresolved open may hide the built-in adapter. Only recover direct
+   React calls, never an alias or a replacement module of the same name. *)
+let obscured_react_member (scope : Semantic_model.scope) name =
+  match Semantic_model.Names.find_opt "React" scope.obscured_modules with
+  | Some ({ origin = Some [ "React" ]; _ } as react)
+    when not (Semantic_model.Names.mem "React" scope.modules) ->
+      Option.bind (Semantic_model.resolve react (Lident name)) (fun value ->
+          let expected = react_value [ "React"; name ] in
+          if value.identity = expected.identity then value.canonical else None)
+  | _ -> None
+
+let hook_path scope funct =
+  match canonical scope funct with
+  | Some _ as resolved -> resolved
+  | None -> (
+      match (Semantic_model.unwrap funct).pexp_desc with
+      | Pexp_ident { txt = Ldot (Lident "React", name); _ } ->
+          obscured_react_member scope name
+      | _ -> None)
+
 let inspect_dependencies ~source emit ~scope_at ~global scope expression =
   match expression.Parsetree.pexp_desc with
   | Pexp_apply
       { funct; args = (Nolabel, callback) :: arguments; partial = false; _ }
     -> (
-      match canonical scope funct with
+      match hook_path scope funct with
       | Some [ "React"; name ] when List.mem name hooks ->
           let deps =
             match arguments with
@@ -169,7 +189,7 @@ let stable_hook_values scope tree =
             (fun (binding : Parsetree.value_binding) ->
               match (Semantic_model.unwrap binding.pvb_expr).pexp_desc with
               | Pexp_apply { funct; _ } -> (
-                  match (canonical scope funct, binding.pvb_pat.ppat_desc) with
+                  match (hook_path scope funct, binding.pvb_pat.ppat_desc) with
                   | ( Some [ "React"; ("useState" | "useReducer") ],
                       Ppat_tuple [ _; setter ] ) ->
                       add setter
