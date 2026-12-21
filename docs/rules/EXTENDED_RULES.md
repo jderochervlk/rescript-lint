@@ -2,7 +2,7 @@
 
 The original catalog expansion added 83 optional rules to the earlier 22.
 The [subsequent 18 policies](POLICY_EXPANSION.md) brought the total to **123**;
-the declaration-provenance milestone brings the current total to **124**
+declaration provenance and duplicate JSX props bring the total to **125**
 registered IDs. `--list-rules` is the authoritative activation inventory. The
 twelve previous defaults are unchanged. All enabled findings are errors; no
 severity downgrades or automatic rewrites were added for these rules.
@@ -118,10 +118,12 @@ cross-component ID resolution, or assistive-technology validation.
 
 ## React Rules
 
-These twelve IDs use the `react/` prefix and require `react-dom`. The older
+These thirteen IDs use the `react/` prefix and require `react-dom`. The older
 default `react/rules-of-hooks` keeps its separate documented syntax contract.
 
 - `jsx-key`: missing keys in supported array/list JSX generation.
+- [`jsx-no-duplicate-props`](react/jsx-no-duplicate-props.md): repeated named
+  props on one JSX element, including shorthand, optional props and `key`.
 - `no-array-index-key`: keys derived from the actual callback index parameter
   of supported standard/Belt collection APIs.
 - `no-children-prop`: explicit JSX children props.

@@ -1,7 +1,7 @@
 # Rule Contracts
 
-Rule contracts, updated 2026-10-03. The registry contains 124 implemented rule
-subsets: twelve defaults and 112 opt-in rules. The syntax additions are documented
+Rule contracts, updated 2026-12-21. The registry contains 125 implemented rule
+subsets: twelve defaults and 113 opt-in rules. The syntax additions are documented
 in [SYNTAX_RULES.md](SYNTAX_RULES.md); the larger policy catalog and its required
 adapters, configuration, and analysis limits are in [EXTENDED_RULES.md](EXTENDED_RULES.md).
 `no-unhandled-throws` supports source-local and configured-project declaration
@@ -16,7 +16,7 @@ rules. Categories describe intent, not severity or default enablement.
 
 | Category | Rules | Purpose |
 | --- | ---: | --- |
-| correctness | 61 | Code that is definitely wrong or useless |
+| correctness | 62 | Code that is definitely wrong or useless |
 | suspicious | 8 | Code that is likely to be wrong or useless |
 | pedantic | 12 | Extra strict checks that may have false positives |
 | perf | 9 | Runtime performance |

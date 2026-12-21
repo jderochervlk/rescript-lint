@@ -88,9 +88,9 @@
     "rule": "mutability_check",
     "reason": "The AST iterator and reporting callbacks return unit; these local accumulators preserve traversal and diagnostic order.",
     "sites": [
-      [79, "diagnostics :="],
-      [80, "M.emit ~source (\"react/\" ^ name) message location :: !diagnostics"],
-      [107, "List.rev !diagnostics"]
+      [80, "diagnostics :="],
+      [81, "M.emit ~source (\"react/\" ^ name) message location :: !diagnostics"],
+      [108, "List.rev !diagnostics"]
     ]
   },
   {

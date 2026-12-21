@@ -8,7 +8,7 @@ are history, not active checklist items.
 
 - In-process ReScript 12.3.1 parsing, byte-accurate diagnostics and deterministic
   CLI behavior.
-- 124 registered rules: 12 enabled by default and 112 opt-in rules spanning
+- 125 registered rules: 12 enabled by default and 113 opt-in rules spanning
   syntax, bounded semantic analysis, React/DOM accessibility, tests and project
   policies.
 - Project discovery, `.resi`-first public metadata, explicit adapters, audited

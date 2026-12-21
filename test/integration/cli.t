@@ -23,7 +23,7 @@ The CLI exposes its version and rejects unsupported requests.
   
 
   $ rescript-lint --version
-  0.1.0-alpha.30
+  0.1.0-alpha.31
 
   $ rescript-lint
   No input files. Use --help for usage.
@@ -49,9 +49,18 @@ Ordinary lint and fix execute the decoded configuration without reopening it.
 Rule activation uses exact IDs and preserves parse and analysis failures.
 
   $ rescript-lint --list-rules | wc -l | tr -d ' '
-  124
+  125
   $ rescript-lint --list-rules | grep '^no-empty-function '
   no-empty-function (disabled)
+  $ echo 'let example = key => <li key="fixed" key />' > DuplicateKey.res
+  $ rescript-lint DuplicateKey.res
+  $ rescript-lint --enable-rule react/jsx-no-duplicate-props DuplicateKey.res
+  DuplicateKey.res:1:1: error [adapter-analysis] Selected JSX/React rules require --jsx-runtime react-dom.
+  [2]
+  $ rescript-lint --jsx-runtime react-dom --enable-rule react/jsx-no-duplicate-props DuplicateKey.res
+  DuplicateKey.res:1:38: error [react/jsx-no-duplicate-props] JSX prop 'key' is specified more than once.
+    Docs: https://github.com/jderochervlk/rescript-lint/blob/main/docs/rules/react/jsx-no-duplicate-props.md
+  [1]
   $ rescript-lint --disable-rule no-console ../fixtures/console.res
   $ rescript-lint --enable-rule typo ../fixtures/example.res
   Unknown rule: typo
@@ -109,7 +118,7 @@ The language-server subcommand speaks framed JSON-RPC only on stdout.
 
   $ bash lsp_cli.sh
   "positionEncoding":"utf-16"
-  "serverInfo":{"name":"rescript-lint","version":"0.1.0-alpha.30"}
+  "serverInfo":{"name":"rescript-lint","version":"0.1.0-alpha.31"}
   "codeDescription":{"href":"https://github.com/jderochervlk/rescript-lint/blob/main/docs/rules/no-console.md"}
   "id":2,"jsonrpc":"2.0","result":null
 
