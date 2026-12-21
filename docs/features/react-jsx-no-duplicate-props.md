@@ -19,7 +19,12 @@ rescript-lint --jsx-runtime react-dom --enable-rule react/jsx-no-duplicate-props
 
 ## Design and boundaries
 
-The React DOM pass supplies each element to `React_jsx_no_duplicate_props`.
+The linter passes the effective per-file setting to the React DOM pass. If
+the rule is disabled, the pass skips duplicate-prop inspection even when
+another DOM rule is active. Direct calls to `React_dom_rules.check` still
+run the full pass unless `~check_duplicate_props:false` is supplied.
+
+When enabled, the pass supplies each element to `React_jsx_no_duplicate_props`.
 The rule scans `Jsx_model`'s named properties in source order with a fresh
 set per element. An exact name match counts regardless of the prop's value,
 shorthand or optional syntax. The parser's name range excludes the optional
@@ -58,6 +63,25 @@ On 2026-12-21 the following passed on Linux x64:
   `npm test` (111 tests), `npm run test:rebuild`, `npm run pack:native` and
   `npm run test:package` passed. The generated schema and package inventory
   include all 125 rules, with 12 enabled by default.
+
+### Disabled-rule regression (2026-12-21)
+
+The new dispatch test failed on `715a1a4`: `Rule_checks.check` returned a
+duplicate-prop finding even with only `react/no-children-prop` enabled in
+the DOM pass. Checking the raw findings avoids masking the bug with the
+linter's final filter.
+
+- `make build`, `opam exec -- dune exec test/react_jsx_no_duplicate_props_test.exe`
+  (18 cases), `opam exec -- dune runtest test/integration --force` and
+  `make check` passed. `make coverage` passed with 94.12% for the DOM pass,
+  98.77% for dispatch, 100% for the rule and 96.63% overall (execution points).
+- CLI JSON checks with `--config config.json --format json` verified overrides
+  enabling and disabling this rule while `react/no-children-prop` stayed active.
+- With `--jsx-runtime react-dom --enable-rule react/no-children-prop --disable-rule react/jsx-no-duplicate-props`,
+  the median of five Linux x64 CLI runs on a fragment of 6,000
+  `<li key="fixed" key title={key} />` elements fell from 225.6 ms to 64.0 ms.
+  Replacing the shorthand `key` with `ref` took 65.2 ms on the updated build.
+  These timings are observations, not test thresholds.
 
 ## Historical planning record
 
@@ -111,4 +135,50 @@ separately from these planned checks.
 ## Open questions and remaining work
 
 None. A spread contributes no names but does not erase known names.
+````
+
+### PR #71 review: disabled-rule cost (2026-12-21)
+
+The following plan records the decision to skip the scan, not to change
+the general deduplication algorithm.
+
+````markdown
+# Skip disabled duplicate-prop checks
+
+Created: 2026-12-21
+Last updated: 2026-12-21
+Status: Planned
+Issue: [#68](https://github.com/jderochervlk/rescript-lint/issues/68), [PR #71](https://github.com/jderochervlk/rescript-lint/pull/71)
+Feature documentation: [Duplicate JSX props](../features/react-jsx-no-duplicate-props.md)
+
+## Problem and intended outcome
+
+Enabling another React DOM rule currently scans for duplicate props and
+deduplicates findings that the linter later discards. When disabled for a
+file, the rule should do neither.
+
+## Scope and non-goals
+
+Keep enabled findings, other rules and direct whole-pass callers unchanged.
+Leave the general diagnostic deduplication algorithm for separate work.
+
+## Approach and decisions
+
+Pass the file's effective setting from `Rule_checks` to the DOM pass once.
+Guard inspection itself rather than filtering after the scan.
+
+## Implementation steps
+
+- [ ] Test raw findings before the linter's final filter with another DOM rule on.
+- [ ] Gate inspection, document the pass option and update the feature record.
+
+## Validation
+
+Run `opam exec -- dune exec test/react_jsx_no_duplicate_props_test.exe`,
+`make check` and `make coverage`. Verify file overrides and compare CLI
+timings against `715a1a4` on equal-size inputs with and without duplicates.
+
+## Open questions and remaining work
+
+None. Keep timing comparisons out of deterministic tests.
 ````
