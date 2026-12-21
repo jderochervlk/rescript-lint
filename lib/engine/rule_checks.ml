@@ -27,8 +27,11 @@ let check_react_rules ~config ~context ~source tree =
       Jsx_rules.check
         ~module_signatures:context.Semantic_model.module_signatures ~source tree)
   @ check React_dom_rules.rule_ids (fun () ->
-      React_dom_rules.check ~module_signatures:context.module_signatures ~source
-        tree)
+      let check_duplicate_props =
+        Rule_config.enabled config React_jsx_no_duplicate_props.metadata.id
+      in
+      React_dom_rules.check ~module_signatures:context.module_signatures
+        ~check_duplicate_props ~source tree)
   @ check React_semantic_rules.rule_ids (fun () ->
       React_semantic_rules.check ~context ~source tree)
 

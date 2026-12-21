@@ -120,7 +120,8 @@ let deduplicate diagnostics =
     [] diagnostics
   |> List.rev
 
-let check ?(module_signatures = []) ~source tree =
+let check ?(module_signatures = []) ?(check_duplicate_props = true) ~source tree
+    =
   let elements = M.elements tree in
   let diagnostics =
     List.concat_map
@@ -130,7 +131,9 @@ let check ?(module_signatures = []) ~source tree =
           |> List.map (fun (name, message) ->
               M.emit ~source ("react/" ^ name) message element.M.location)
         in
-        issues @ React_jsx_no_duplicate_props.inspect ~source element)
+        if check_duplicate_props then
+          issues @ React_jsx_no_duplicate_props.inspect ~source element
+        else issues)
       elements
   in
   diagnostics @ collection_issues ~module_signatures ~source tree
