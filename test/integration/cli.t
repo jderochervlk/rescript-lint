@@ -49,9 +49,18 @@ Ordinary lint and fix execute the decoded configuration without reopening it.
 Rule activation uses exact IDs and preserves parse and analysis failures.
 
   $ rescript-lint --list-rules | wc -l | tr -d ' '
-  124
+  125
   $ rescript-lint --list-rules | grep '^no-empty-function '
   no-empty-function (disabled)
+  $ echo 'let example = key => <li key="fixed" key />' > DuplicateKey.res
+  $ rescript-lint DuplicateKey.res
+  $ rescript-lint --enable-rule react/jsx-no-duplicate-props DuplicateKey.res
+  DuplicateKey.res:1:1: error [adapter-analysis] Selected JSX/React rules require --jsx-runtime react-dom.
+  [2]
+  $ rescript-lint --jsx-runtime react-dom --enable-rule react/jsx-no-duplicate-props DuplicateKey.res
+  DuplicateKey.res:1:38: error [react/jsx-no-duplicate-props] JSX prop 'key' is specified more than once.
+    Docs: https://github.com/jderochervlk/rescript-lint/blob/main/docs/rules/react/jsx-no-duplicate-props.md
+  [1]
   $ rescript-lint --disable-rule no-console ../fixtures/console.res
   $ rescript-lint --enable-rule typo ../fixtures/example.res
   Unknown rule: typo

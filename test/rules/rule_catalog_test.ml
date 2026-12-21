@@ -82,6 +82,7 @@ let expected_categories =
     ("jsx-a11y/scope", Rule_metadata.Correctness);
     ("jsx-a11y/tabindex-no-positive", Rule_metadata.Correctness);
     ("react/jsx-key", Rule_metadata.Correctness);
+    ("react/jsx-no-duplicate-props", Rule_metadata.Correctness);
     ("react/no-array-index-key", Rule_metadata.Perf);
     ("react/no-children-prop", Rule_metadata.Correctness);
     ("react/no-danger-with-children", Rule_metadata.Correctness);

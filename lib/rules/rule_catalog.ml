@@ -77,6 +77,7 @@ let rules =
     Jsx_a11y_scope.metadata;
     Jsx_a11y_tabindex_no_positive.metadata;
     React_jsx_key.metadata;
+    React_jsx_no_duplicate_props.metadata;
     React_no_array_index_key.metadata;
     React_no_children_prop.metadata;
     React_no_danger_with_children.metadata;

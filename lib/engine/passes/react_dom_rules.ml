@@ -3,6 +3,7 @@ open React_dom_support
 let rule_ids =
   [
     React_jsx_key.metadata.id;
+    React_jsx_no_duplicate_props.metadata.id;
     React_no_array_index_key.metadata.id;
     React_no_children_prop.metadata.id;
     React_no_danger_with_children.metadata.id;
@@ -124,9 +125,12 @@ let check ?(module_signatures = []) ~source tree =
   let diagnostics =
     List.concat_map
       (fun element ->
-        element_issues element
-        |> List.map (fun (name, message) ->
-            M.emit ~source ("react/" ^ name) message element.M.location))
+        let issues =
+          element_issues element
+          |> List.map (fun (name, message) ->
+              M.emit ~source ("react/" ^ name) message element.M.location)
+        in
+        issues @ React_jsx_no_duplicate_props.inspect ~source element)
       elements
   in
   diagnostics @ collection_issues ~module_signatures ~source tree
