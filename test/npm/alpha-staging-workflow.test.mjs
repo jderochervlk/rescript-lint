@@ -68,6 +68,16 @@ test("native release checks and target discovery check out the selected immutabl
   assert.match(npm, /release-evidence\.json/);
 });
 
+test("only Intel macOS uses the trusted Opam bootstrap before shared package checks", () => {
+  const setup = npm.split("      - name: Set up OCaml on Intel macOS\n")[1]
+    ?.split("      - name: Install build dependencies\n")[0];
+  assert.ok(setup);
+  assert.match(setup, /if: matrix\.id == 'darwin-x64'\n +run: bash \.release-control\/scripts\/ci\/setup-intel-macos\.sh/);
+  assert.match(setup, /if: matrix\.id != 'darwin-x64'\n +id: setup-ocaml\n +uses: ocaml\/setup-ocaml@/);
+  assert.match(setup, /ocaml-compiler: \$\{\{ env\.OCAML_COMPILER \}\}/);
+  assert.doesNotMatch(setup, /continue-on-error/);
+});
+
 test("the actual package job condition preserves stage=false when selection is skipped and rejects failed selection", () => {
   for (const workflow of releaseLineEndingVariants) {
     const block = workflow.split("  packages:\n")[1].split("\n  stage:\n")[0];

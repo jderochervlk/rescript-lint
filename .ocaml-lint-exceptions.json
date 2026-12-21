@@ -257,13 +257,13 @@
     "rule": "mutability_check",
     "reason": "The AST iterator and reporting callbacks return unit; these local accumulators preserve traversal and diagnostic order.",
     "sites": [
-      [67, "if not (List.exists (fun child -> child == expression) !consumed) then"],
-      [70, "consumed := children @ !consumed;"],
-      [77, "references :="],
-      [79, ":: !references"],
-      [87, "List.sort_uniq compare !references"],
-      [147, "(fun _ value -> stable := Names.add value.Semantic_model.identity !stable)"],
-      [171, "!stable"]
+      [68, "references :="],
+      [69, "(name, access_key value.identity fields) :: !references"],
+      [86, "| _ when List.exists (fun child -> child == expression) !consumed -> ()"],
+      [90, "consumed := children @ !consumed;"],
+      [97, "List.sort_uniq compare !references"],
+      [160, "(fun _ value -> stable := Names.add value.Semantic_model.identity !stable)"],
+      [184, "!stable"]
     ]
   },
   {
